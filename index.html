@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f8f6">
+  <meta name="description" content="با Exceler در چند ثانیه یک فایل اکسل با تعداد ردیف و الگوی دلخواه بسازید.">
+  <title>Exceler | ساخت فایل اکسل</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f5f8f6;
+      --surface: #fff;
+      --ink: #19362e;
+      --muted: #71857d;
+      --line: #e6eee9;
+      --green: #159267;
+      --green-dark: #087951;
+      --green-soft: #eaf8f1;
+      --radius: 24px;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      min-height: 100vh;
+      margin: 0;
+      color: var(--ink);
+      font: 15px/1.8 Tahoma, Arial, sans-serif;
+      background:
+        radial-gradient(ellipse 44% 33% at 12% 6%, #dcf5e9 0%, transparent 100%),
+        radial-gradient(ellipse 32% 38% at 93% 83%, #e1f1ee 0%, transparent 100%),
+        var(--bg);
+    }
+    button, input { font: inherit; }
+    button { cursor: pointer; }
+    button:disabled { opacity: .58; cursor: wait; }
+    button:focus-visible, input:focus-visible, summary:focus-visible {
+      outline: 3px solid #83d6b2;
+      outline-offset: 3px;
+    }
+    .page { width: min(100% - 36px, 780px); margin: 0 auto; padding-bottom: 30px; }
+    .topbar { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 34px 0 34px; }
+    .brand { display: inline-flex; align-items: center; gap: 11px; color: #19362e; font: 800 23px/1.2 Arial, sans-serif; letter-spacing: -.9px; }
+    .brand-mark { display: grid; place-items: center; width: 42px; height: 42px; color: #fff; background: linear-gradient(145deg,#1eae7c,#0d845c); box-shadow: 0 7px 16px #15926730; border-radius: 13px; }
+    .brand-mark svg { width: 23px; height: 23px; }
+    .topbar-tag { display: inline-flex; gap: 8px; align-items: center; color: #4c7665; background: #ffffffa8; border: 1px solid #e4f1e9; padding: 6px 14px; border-radius: 50px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+    .dot { width: 7px; height: 7px; flex: 0 0 7px; border-radius: 50%; background: #25b883; box-shadow: 0 0 0 4px #daf7e8; }
+    .intro { text-align: center; margin: 6px auto 32px; }
+    .eyebrow { display: inline-block; background: #e5f5ec; color: #147d57; border: 1px solid #cfeddf; border-radius: 100px; padding: 3px 13px; font-size: 12px; font-weight: 700; }
+    h1 { font-size: clamp(27px, 4.8vw, 39px); line-height: 1.55; font-weight: 800; letter-spacing: -.7px; margin: 15px 0 7px; }
+    h1 span { color: var(--green); }
+    .intro p { color: var(--muted); max-width: 510px; margin: 0 auto; line-height: 2.1; font-size: 14px; }
+    .form-card { background: var(--surface); border: 1px solid #e7f0ea; box-shadow: 0 20px 65px #224c3710, 0 3px 10px #224c3707; border-radius: var(--radius); padding: 36px; position: relative; overflow: hidden; }
+    .form-card::before { content: ''; position: absolute; inset: 0 0 auto; height: 4px; background: linear-gradient(90deg, #a3e7c6, #1c9d70 50%, #e4f9ed); }
+    .card-heading { display: flex; align-items: center; gap: 13px; margin-bottom: 27px; }
+    .step-icon { width: 44px; height: 44px; background: var(--green-soft); border: 1px solid #d7f0e3; border-radius: 13px; display: grid; place-items: center; color: var(--green); }
+    .step-icon svg { width: 23px; height: 23px; }
+    h2 { font-size: 17px; font-weight: 800; margin: 0; line-height: 1.55; }
+    .card-heading p { margin: 0; font-size: 12px; line-height: 1.8; color: var(--muted); }
+    .field-label { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 10px; font-size: 13px; font-weight: 700; }
+    .field-label .field-range { color: #7e9489; font-size: 11px; font-weight: normal; }
+    #rows { display: block; width: 100%; height: 58px; border: 1px solid #dce7e0; border-radius: 13px; background: #fbfdfb; color: var(--ink); font: 700 23px/1.2 Arial, sans-serif; text-align: center; direction: ltr; letter-spacing: 1px; transition: border-color .2s, box-shadow .2s, background .2s; }
+    #rows:focus { outline: none; background: #fff; border-color: #26ae7c; box-shadow: 0 0 0 4px #e2f7ec; }
+    .field-hint { margin: 10px 0 0; color: #85958c; font-size: 12px; }
+    details { border: 1px solid var(--line); border-radius: 16px; margin-top: 27px; background: #fbfdfc; transition: border-color .2s; }
+    details[open] { border-color: #cdeadd; background: #fff; }
+    summary { display: flex; justify-content: space-between; align-items: center; gap: 14px; list-style: none; cursor: pointer; padding: 19px 20px; }
+    summary::-webkit-details-marker { display: none; }
+    .summary-title { display: flex; align-items: center; gap: 12px; font-size: 14px; font-weight: 800; }
+    .sliders { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 10px; background: #f0f7f3; color: #42816b; flex: 0 0 36px; }
+    .sliders svg { width: 19px; height: 19px; }
+    .summary-subtitle { display: block; color: var(--muted); font-size: 11px; font-weight: normal; line-height: 1.9; }
+    .chevron { width: 18px; height: 18px; flex: 0 0 18px; color: #729083; transition: transform .2s; }
+    details[open] .chevron { transform: rotate(180deg); }
+    .details-content { border-top: 1px solid var(--line); padding: 19px 20px 22px; }
+    small { display: block; background: #f5faf7; border: 1px dashed #d8e9dd; color: #648073; padding: 12px 14px; border-radius: 11px; font-size: 12px; line-height: 2.2; margin-bottom: 20px; }
+    small code { display: inline-block; padding: 0 5px; direction: ltr; color: #11694e; background: #e5f4eb; border-radius: 4px; font-family: Consolas, monospace; font-size: 12px; }
+    .col { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.25fr) auto; gap: 10px; align-items: end; margin: 12px 0; background: #fff; border: 1px solid #e6ede8; border-radius: 12px; padding: 12px; }
+    .col label { display: block; color: #536b60; font-size: 12px; font-weight: 700; }
+    .col input { display: block; width: 100%; height: 43px; margin-top: 7px; padding: 9px 12px; border: 1px solid #dce6df; border-radius: 9px; color: var(--ink); background: #fbfdfc; min-width: 0; font-size: 13px; }
+    .col input:focus { outline: none; border-color: #23a674; box-shadow: 0 0 0 3px #e7f7ee; }
+    .col button { height: 43px; border: 1px solid #f3e0df; color: #ac5b58; background: #fff8f7; border-radius: 9px; padding: 7px 13px; font-size: 12px; transition: background .2s; }
+    .col button:hover { background: #ffefee; }
+    #add { display: inline-flex; align-items: center; justify-content: center; min-height: 41px; background: #eff9f3; border: 1px dashed #bde2cc; color: #15845c; border-radius: 10px; font-weight: 700; font-size: 12px; padding: 8px 18px; margin-top: 6px; }
+    #add:hover { background: #e2f5e9; }
+    .check { display: flex; align-items: center; gap: 10px; margin-top: 21px; cursor: pointer; font-size: 13px; color: #4d675b; }
+    .check input { width: 18px; height: 18px; margin: 0; accent-color: var(--green); cursor: pointer; }
+    .primary { width: 100%; margin-top: 26px; padding: 15px 18px; border: none; border-radius: 13px; color: white; background: linear-gradient(105deg, #14956a, #0d805c); box-shadow: 0 9px 20px #14956a30; font-size: 15px; font-weight: 800; transition: transform .18s, box-shadow .18s, background .18s; }
+    .primary::before { content: '↓'; display: inline-block; margin-left: 10px; font: bold 21px/1 Arial, sans-serif; vertical-align: -2px; }
+    .primary:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 13px 24px #14956a3d; }
+    .primary:active:not(:disabled) { transform: translateY(0); }
+    #status { min-height: 0; margin: 0; font-size: 13px; text-align: center; color: #60766b; }
+    #status:not(:empty) { margin-top: 15px; padding: 10px; background: #f3f8f5; border-radius: 9px; }
+    footer { display: flex; justify-content: center; align-items: center; gap: 10px; margin-top: 25px; color: #899a91; font-size: 12px; text-align: center; }
+    footer .footer-bullet { color: #b5c5bb; }
+    @media (max-width: 620px) {
+      .page { width: min(100% - 24px, 780px); }
+      .topbar { padding: 22px 3px 27px; }
+      .brand { font-size: 21px; }
+      .topbar-tag { font-size: 10px; padding: 6px 10px; }
+      .intro { margin: 2px auto 26px; }
+      .intro p { font-size: 12px; }
+      .form-card { padding: 24px 18px; border-radius: 20px; }
+      .card-heading { margin-bottom: 22px; }
+      .field-label { align-items: flex-start; }
+      .field-label .field-range { font-size: 10px; }
+      summary { padding: 15px 13px; }
+      .details-content { padding: 15px 12px 18px; }
+      .col { grid-template-columns: 1fr; gap: 9px; }
+      .col button { justify-self: end; height: 36px; }
+      footer { flex-wrap: wrap; gap: 6px; font-size: 11px; }
+    }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: .01ms !important; scroll-behavior: auto !important; } }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h18M9 9v12M15 9v12M3 15h18"/>
+          </svg>
+        </span>
+        <span dir="ltr">Exceler</span>
+      </div>
+      <span class="topbar-tag"><span class="dot" aria-hidden="true"></span>ابزار ساخت فایل اکسل</span>
+    </header>
+
+    <section class="intro" aria-labelledby="page-heading">
+      <span class="eyebrow">ساده، سریع، بدون دردسر</span>
+      <h1 id="page-heading">ساخت فایل اکسل، <span>به سادگی.</span></h1>
+      <p>تعداد ردیف‌ها رو مشخص کن، در صورت نیاز ستون‌ها رو شخصی‌سازی کن و فایل آماده‌ات رو دریافت کن.</p>
+    </section>
+
+    <main>
+      <form id="form" class="form-card">
+        <div class="card-heading">
+          <span class="step-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M8 3h7l5 5v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h3z"/><path d="M14 3v6h6M8 13h8M8 17h8"/>
+            </svg>
+          </span>
+          <div>
+            <h2>تنظیمات فایل</h2>
+            <p>اطلاعات مورد نیاز رو وارد کن تا فایل ساخته بشه.</p>
+          </div>
+        </div>
+
+        <div class="field-label">
+          <label for="rows">تعداد ردیف</label>
+          <span class="field-range">حداکثر ۱۰۰٬۰۰۰ ردیف</span>
+        </div>
+        <input id="rows" type="number" min="1" max="100000" value="1000" required dir="ltr" aria-describedby="rows-hint">
+        <p class="field-hint" id="rows-hint">تعداد ردیف‌های مورد نیاز برای فایل خروجی رو بنویس.</p>
+
+        <details>
+          <summary>
+            <span class="summary-title">
+              <span class="sliders" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+                  <path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2.5" fill="#f0f7f3"/><circle cx="16" cy="17" r="2.5" fill="#f0f7f3"/>
+                </svg>
+              </span>
+              <span>ستون‌ها و الگوی دلخواه<span class="summary-subtitle">اختیاری · تنظیم نام و محتوای ستون‌ها</span></span>
+            </span>
+            <svg class="chevron" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+          </summary>
+          <div class="details-content">
+            <small>هر <code>#</code> یک رقم تصادفی، <code>A</code> یک حرف بزرگ انگلیسی و <code>a</code> یک حرف کوچک است. بقیهٔ کاراکترها ثابت می‌مانند. نمونه: <code dir="ltr">0912#######</code></small>
+            <div id="columns"></div>
+            <button id="add" type="button">+ افزودن ستون</button>
+            <label class="check"><input id="header" type="checkbox">نام ستون‌ها در ردیف اول</label>
+          </div>
+        </details>
+        <button class="primary" id="download">دانلود اکسل</button>
+        <p id="status" role="status" aria-live="polite"></p>
+      </form>
+    </main>
+    <footer>
+      <span>خروجی <b dir="ltr">.xlsx</b></span>
+      <span class="footer-bullet" aria-hidden="true">•</span>
+      <span>پیش‌فرض آمادهٔ ایمپورت در Hermes</span>
+    </footer>
+  </div>
+  <script>
+const columns=document.querySelector('#columns'),add=document.querySelector('#add'),status=document.querySelector('#status');
+function addColumn(name='',pattern=''){
+ const row=document.createElement('div');row.className='col';
+ for(const [label,value,kind] of [['نام ستون',name,'name'],['الگو',pattern,'pattern']]){const l=document.createElement('label');l.textContent=label;const input=document.createElement('input');input.value=value;input.dataset.kind=kind;input.maxLength=kind==='name'?100:200;input.required=kind==='pattern';if(kind==='pattern')input.dir='ltr';l.append(input);row.append(l)}
+ const remove=document.createElement('button');remove.type='button';remove.textContent='حذف';remove.onclick=()=>{row.remove();add.disabled=columns.children.length>=20};row.append(remove);columns.append(row);add.disabled=columns.children.length>=20;
+}
+addColumn('شماره موبایل','0912#######');add.onclick=()=>addColumn();
+document.querySelector('#form').onsubmit=async e=>{e.preventDefault();const button=document.querySelector('#download');button.disabled=true;button.textContent='در حال ساخت فایل…';status.textContent='';try{const response=await fetch('/generate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({rows:Number(document.querySelector('#rows').value),header:document.querySelector('#header').checked,columns:[...columns.children].map(row=>({name:row.querySelector('[data-kind=name]').value,pattern:row.querySelector('[data-kind=pattern]').value}))})});if(!response.ok){status.textContent=response.status===400?await response.text():'ساخت فایل انجام نشد؛ دوباره تلاش کن.';return}const url=URL.createObjectURL(await response.blob());const a=document.createElement('a');a.href=url;a.download='exceler.xlsx';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);status.textContent='فایل آماده شد.'}catch{status.textContent='ارتباط با سرور برقرار نشد؛ دوباره تلاش کن.'}finally{button.disabled=false;button.textContent='دانلود اکسل'}};
+</script>
+</body>
+</html>
