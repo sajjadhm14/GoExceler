@@ -31,7 +31,13 @@
         radial-gradient(ellipse 32% 38% at 93% 83%, #e1f1ee 0%, transparent 100%),
         var(--bg);
     }
-    button, input { font: inherit; }
+    button, input, textarea { font: inherit; }
+    .ptp-panel { margin-top: 24px; padding: 18px; border: 1px solid var(--line); border-radius: 14px; background: var(--green-soft); }
+    .ptp-panel .check { margin-top: 0; font-size: 15px; }
+    #message { display: block; width: 100%; min-height: 130px; resize: vertical; padding: 12px; border: 1px solid #cdeadd; border-radius: 10px; color: var(--ink); background: white; }
+    #message:focus-visible { outline: 3px solid #83d6b2; outline-offset: 2px; }
+    #message-fields { margin-top: 16px; }
+    #message-fields[hidden] { display: none; }
     button { cursor: pointer; }
     button:disabled { opacity: .58; cursor: wait; }
     button:focus-visible, input:focus-visible, summary:focus-visible {
@@ -154,6 +160,15 @@
         <input id="rows" type="number" min="1" max="100000" value="1000" required dir="ltr" aria-describedby="rows-hint">
         <p class="field-hint" id="rows-hint">تعداد ردیف‌های مورد نیاز برای فایل خروجی رو بنویس.</p>
 
+        <p class="field-hint">نام فایل: <b id="filename" dir="ltr">1000.xlsx</b></p>
+        <section class="ptp-panel" aria-label="تنظیمات PTP">
+          <label class="check"><input id="ptp" type="checkbox" aria-controls="message-fields">ساخت فایل PTP (شماره و متن پیام)</label>
+          <div id="message-fields" hidden>
+            <label class="field-label" for="message">متن پیام</label>
+            <textarea id="message" maxlength="2000" placeholder="متنی که کنار همهٔ شماره‌ها قرار می‌گیرد" aria-describedby="message-hint" disabled></textarea>
+            <p class="field-hint" id="message-hint">همین متن بدون تغییر در ستون دوم هر ردیف تکرار می‌شود؛ حداکثر ۲۰۰۰ کاراکتر.</p>
+          </div>
+        </section>
         <details>
           <summary>
             <span class="summary-title">
@@ -191,7 +206,10 @@ function addColumn(name='',pattern=''){
  const remove=document.createElement('button');remove.type='button';remove.textContent='حذف';remove.onclick=()=>{row.remove();add.disabled=columns.children.length>=20};row.append(remove);columns.append(row);add.disabled=columns.children.length>=20;
 }
 addColumn('شماره موبایل','0912#######');add.onclick=()=>addColumn();
-document.querySelector('#form').onsubmit=async e=>{e.preventDefault();const button=document.querySelector('#download');button.disabled=true;button.textContent='در حال ساخت فایل…';status.textContent='';try{const response=await fetch('/generate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({rows:Number(document.querySelector('#rows').value),header:document.querySelector('#header').checked,columns:[...columns.children].map(row=>({name:row.querySelector('[data-kind=name]').value,pattern:row.querySelector('[data-kind=pattern]').value}))})});if(!response.ok){status.textContent=response.status===400?await response.text():'ساخت فایل انجام نشد؛ دوباره تلاش کن.';return}const url=URL.createObjectURL(await response.blob());const a=document.createElement('a');a.href=url;a.download='exceler.xlsx';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);status.textContent='فایل آماده شد.'}catch{status.textContent='ارتباط با سرور برقرار نشد؛ دوباره تلاش کن.'}finally{button.disabled=false;button.textContent='دانلود اکسل'}};
+const ptp=document.querySelector('#ptp'),message=document.querySelector('#message'),rows=document.querySelector('#rows');
+ptp.onchange=()=>{document.querySelector('#message-fields').hidden=!ptp.checked;message.disabled=!ptp.checked;message.required=ptp.checked;};
+rows.addEventListener('input',()=>{document.querySelector('#filename').textContent=rows.validity.valid?`${Number(rows.value)}.xlsx`:'—';});
+document.querySelector('#form').onsubmit=async e=>{e.preventDefault();const count=Number(rows.value);const button=document.querySelector('#download');button.disabled=true;button.textContent='در حال ساخت فایل…';status.textContent='';try{const response=await fetch('/generate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({rows:count,ptp:ptp.checked,message:message.value,header:document.querySelector('#header').checked,columns:[...columns.children].map(row=>({name:row.querySelector('[data-kind=name]').value,pattern:row.querySelector('[data-kind=pattern]').value}))})});if(!response.ok){status.textContent=response.status===400?await response.text():'ساخت فایل انجام نشد؛ دوباره تلاش کن.';return}const url=URL.createObjectURL(await response.blob());const a=document.createElement('a');a.href=url;a.download=`${count}.xlsx`;a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);status.textContent='فایل آماده شد.'}catch{status.textContent='ارتباط با سرور برقرار نشد؛ دوباره تلاش کن.'}finally{button.disabled=false;button.textContent='دانلود اکسل'}};
 </script>
 </body>
 </html>

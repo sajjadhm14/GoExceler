@@ -28,6 +28,8 @@ type Request struct {
 	Rows    int      `json:"rows"`
 	Columns []Column `json:"columns"`
 	Header  bool     `json:"header"`
+	PTP     bool     `json:"ptp"`
+	Message string   `json:"message"`
 }
 
 func randomValue(pattern string) string {
@@ -99,6 +101,9 @@ func workbook(w io.Writer, req Request) error {
 		for i, c := range req.Columns {
 			values[i] = c.Name
 		}
+		if req.PTP {
+			values = append(values[:1], append([]string{"متن پیام"}, values[1:]...)...)
+		}
 		if err = writeRow(values); err != nil {
 			return err
 		}
@@ -115,6 +120,9 @@ func workbook(w io.Writer, req Request) error {
 			}
 			seen[values[0]] = true
 		}
+		if req.PTP {
+			values = append(values[:1], append([]string{req.Message}, values[1:]...)...)
+		}
 		if err = writeRow(values); err != nil {
 			return err
 		}
@@ -126,7 +134,7 @@ func workbook(w io.Writer, req Request) error {
 }
 func generate(w http.ResponseWriter, r *http.Request) {
 	var req Request
-	d := json.NewDecoder(http.MaxBytesReader(w, r.Body, 16384))
+	d := json.NewDecoder(http.MaxBytesReader(w, r.Body, 65536))
 	if d.Decode(&req) != nil {
 		http.Error(w, "درخواست نامعتبر است.", 400)
 		return
@@ -138,7 +146,15 @@ func generate(w http.ResponseWriter, r *http.Request) {
 	if len(req.Columns) == 0 {
 		req.Columns = []Column{{"شماره موبایل", "0912#######"}}
 	}
-	if len(req.Columns) > 20 || req.Rows*len(req.Columns) > 500000 {
+	columnCount := len(req.Columns)
+	if req.PTP {
+		columnCount++
+		if strings.TrimSpace(req.Message) == "" || len([]rune(req.Message)) > 2000 || strings.ContainsAny(req.Message, "\x00\x01\x02\x03\x04\x05\x06\x07\x08\x0b\x0c\x0e\x0f\x10\x11\x12\x13\x14\x15\x16\x17\x18\x19\x1a\x1b\x1c\x1d\x1e\x1f") {
+			http.Error(w, "متن PTP را وارد کنید؛ حداکثر ۲۰۰۰ کاراکتر مجاز است.", 400)
+			return
+		}
+	}
+	if columnCount > 20 || req.Rows*columnCount > 500000 {
 		http.Error(w, "حداکثر ۲۰ ستون و ۵۰۰٬۰۰۰ سلول مجاز است.", 400)
 		return
 	}
@@ -155,7 +171,7 @@ func generate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.Header().Set("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
-	w.Header().Set("Content-Disposition", `attachment; filename="exceler.xlsx"`)
+	w.Header().Set("Content-Disposition", fmt.Sprintf(`attachment; filename="%d.xlsx"`, req.Rows))
 	w.Header().Set("Cache-Control", "no-store")
 	_, _ = w.Write(b.Bytes())
 }
